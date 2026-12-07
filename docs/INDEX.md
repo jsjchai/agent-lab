@@ -85,6 +85,8 @@
 |---|---|
 | [V2.0 审计报告](audit/v2.0-audit-report.md) | 阶段 A：现状、问题（P0/P1/P2）、变更清单 |
 | [V2.0 架构方案](audit/v2.0-architecture-plan.md) | 阶段 B：目录、五目录职责、质量门禁、选型 |
+| [V2.1 优化方案](audit/v2.1-plan.md) | 三阶段定位、15 主题、三项目、Harness 架构、分阶段计划 |
+| [V2.1 治理报告](audit/v2.1-governance-report.md) | 阶段一执行记录：CI/测试/检查结果、重复清单、未验证事项 |
 
 ---
 
@@ -102,6 +104,7 @@
 
 ## 五、文档规范（新增文档请遵守）
 
+0. **新文档模板**：[templates/doc-template.md](../templates/doc-template.md)（12 节结构 + 成熟度标记，V2.1 §8）。
 1. **命名**：`NN-主题.md`（两位数、连字符），主题目录内 `README.md` 作门面（学习目标/前置/章节地图/代码映射）。
 2. **每章结构**：问题背景 → 核心概念 → 工作原理 → Mermaid（图后必须解释）→ 代码实现（可运行 + 讲解）→ 深入分析（取舍）→ 工程实践 → 总结 → 参考。
 3. **状态标记**：☐ 提纲 / ◐ 进行中 / ☑ 已成章；**升级 ☑ 必须有代码或验证证据**。
@@ -110,7 +113,18 @@
 6. **代码锚点**：每章标注对应 demo 文件与运行命令；demo 必须离线可跑、带 selftest。
 7. **事实标注**：外部数据标明来源与性质（官方/社区/二手/厂商声明），不确定的写「未验证」。
 
-**提交前自检**：
+**提交前自检**（与 CI 等价）：
+
+```bash
+ruff check scripts tests && ruff format --check scripts tests   # 静态检查/格式
+mypy                                                             # 类型检查
+python scripts/check_links.py                                    # 文档链接
+python scripts/check_secrets.py                                  # 密钥扫描
+pytest -m "not slow"                                             # 14 个离线 demo
+pytest -m slow                                                   # 验收（run_all 11/11）
+```
+
+
 
 ```bash
 # 链接检查（剥离代码块后检查所有相对链接）

@@ -1,0 +1,52 @@
+# Agent Lab — 工程配置（工具链，不打包发布）
+#
+# 说明：V2.1 阶段一「仓库治理」的落地配置。
+# 采用「增量治理」策略：新目录（scripts/、tests/）严格执行；
+# 历史示例（code/、projects/）先排除，避免一次性大规模改写导致行为回归，
+# 后续按主题逐步纳入（见 docs/audit/v2.1-governance-report.md）。
+
+[project]
+name = "agent-lab"
+version = "2.1.0"
+description = "AI 软件工程实践与验证平台：Agent 知识、可复现实验与工程评测"
+requires-python = ">=3.11"
+readme = "README.md"
+
+# ---------------------------------------------------------------------------
+# Ruff：静态检查 + 格式检查
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+extend-exclude = [
+    ".venv",
+    ".uv-cache",
+    "**/out",
+    "code/07-frameworks",
+    "projects/teaching-agent",
+]
+
+[tool.ruff.lint]
+# 先启用「错误类」规则，保证 CI 能绿；复杂规则按需逐步加严
+select = ["E4", "E7", "E9", "F", "I"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+# ---------------------------------------------------------------------------
+# Mypy：类型检查（当前仅覆盖治理代码，历史示例逐步纳入）
+[tool.mypy]
+python_version = "3.11"
+files = ["scripts", "tests"]
+ignore_missing_imports = true
+warn_unused_ignores = true
+no_implicit_optional = true
+
+# ---------------------------------------------------------------------------
+# Pytest：聚合各 demo 的 selftest（离线、无网络）
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+    "slow: 需要第三方依赖或较慢的验收测试（CI 中单独运行）",
+]

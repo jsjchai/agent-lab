@@ -27,6 +27,22 @@ Agent 学习与实践仓库：**资料在 `docs/`，小步实验代码在 `code/
 | [小模型适配](code/07-frameworks/medical-education/README.md#小模型本地-7b8b怎么跑) | 7B/8B 本地模型适配、硬约束、JSON 校验重试 | ☑ 完成 |
 | [模型体检脚本](code/07-frameworks/medical-education/bench_models.py) | JSON 合规 / 指令边界 / 速度对比 | ☑ 完成 |
 
+## 质量与 CI
+
+V2.1 阶段一已落地工程化基线（详见 [治理报告](docs/audit/v2.1-governance-report.md)）：
+
+```bash
+ruff check scripts tests && ruff format --check scripts tests   # 静态检查
+mypy                                                             # 类型检查（治理代码）
+python scripts/check_links.py                                    # 全仓文档链接
+python scripts/check_secrets.py                                  # 密钥扫描
+pytest -m "not slow"                                             # 14 个离线 demo（0.04s）
+pytest -m slow                                                   # 验收：run_all 11/11
+```
+
+CI 配置（`.github/workflows/ci.yml`，**待 `workflow` scope 授权后推送**）分两个 job：快速检查与真实依赖验收。
+文档模板见 [templates/doc-template.md](templates/doc-template.md)；成熟度定义见 [docs/INDEX.md](docs/INDEX.md)。
+
 ## 目录一览
 
 ```
