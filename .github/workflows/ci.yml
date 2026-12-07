@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 快速检查：不装重依赖，1 分钟内应完成
+  fast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: 安装检查工具
+        run: pip install "ruff>=0.6" "mypy>=1.10" "pytest>=8"
+
+      - name: 静态检查（治理代码）
+        run: ruff check scripts tests
+
+      - name: 格式检查（治理代码）
+        run: ruff format --check scripts tests
+
+      - name: 类型检查（治理代码）
+        run: mypy
+
+      - name: 文档链接检查
+        run: python scripts/check_links.py
+
+      - name: 密钥扫描
+        run: python scripts/check_secrets.py
+
+      - name: 离线 demo 回归（14 个 selftest）
+        run: pytest -m "not slow"
+
+  # 验收检查：安装真实依赖，跑 teaching-agent 的 11 个模块
+  acceptance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: 安装 teaching-agent 依赖
+        run: pip install -r projects/teaching-agent/requirements.txt "pytest>=8"
+
+      - name: 验收测试（run_all 11/11 + medical mock）
+        run: pytest -m slow -v
