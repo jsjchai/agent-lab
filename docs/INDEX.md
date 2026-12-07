@@ -45,6 +45,17 @@
 配套实验（7 个，全离线可跑）：`minimal_harness` / `execution_loop` / `tool_pipeline` /
 `context_window` / `sandbox_env` / `checkpoint_recovery` / `injection_defense`，见 [code/11-harness-experiments](../code/11-harness-experiments/)。
 
+### 12 · Coding Agent（4 章 ✅，项目未实现）
+
+| 章节 | 主题 | 行数 |
+|---|---|---|
+| [01-Coding Agent 全景](12-coding-agent/01-coding-agent-overview.md) | 与补全/聊天的区别、四个代表产品、能力环 | 120 |
+| [02-仓库理解](12-coding-agent/02-repo-understanding.md) | 三级检索、依赖三边、上下文选择 | 151 |
+| [03-编辑—测试—修复闭环](12-coding-agent/03-edit-test-repair-loop.md) | 小步 Diff、受控执行、终止条件、交付审查 | 155 |
+| [04-基准评测与陷阱](12-coding-agent/04-benchmarks-and-pitfalls.md) | SWE-bench 类基准、八项指标、五类陷阱 | 153 |
+
+> 说明：本主题**只有学习文档**，`projects/coding-agent/` 尚未实现（V2.1 阶段二）。
+
 ### 其余主题（仅 README 提纲 ◐/☐）
 
 | 主题 | 状态 | 已有内容 |

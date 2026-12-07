@@ -27,7 +27,7 @@
 | 编号 | 主题 | 状态 |
 |---|---|---|
 | 11 | [harness-engineering](11-harness-engineering/README.md) | ☑ **完整建成（质量试点标杆）**：11 章教材 + 7 个可运行实验 |
-| 12 | coding-agent | 🚧 规划（待 11 验收后推进） |
+| 12 | [coding-agent](12-coding-agent/README.md) | ◐ **文档 4 章已成**（项目未实现） |
 | 13 | ai-software-engineering | 🚧 规划 |
 | 14 | agent-runtime | 🚧 规划 |
 | 15 | agentops | 🚧 规划 |

@@ -89,6 +89,7 @@ agent-lab/
 | 09 | [safety-guardrails](docs/09-safety-guardrails/) | 注入攻击、权限、人类确认、合规 |
 | 10 | [production](docs/10-production/) | 成本、延迟、并发、部署、监控 |
 | 11 | [harness-engineering](docs/11-harness-engineering/)（11 章 ☑） | Harness 架构、循环、上下文、工具、环境、恢复、安全、评测 |
+| 12 | [coding-agent](docs/12-coding-agent/)（4 章 ☑，项目未实现） | 仓库理解、编辑测试闭环、Coding Agent 评测 |
 
 ## 学习路线（摘要）
 

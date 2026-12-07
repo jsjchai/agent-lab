@@ -28,7 +28,8 @@
 | [05 规划与推理](05-planning/README.md) | ☑ 2 章 | 规划范式 / 校验与重规划，1 个 demo |
 | [11 Harness Engineering](11-harness-engineering/README.md) | ☑ 11 章 | 质量试点标杆，7 个实验 |
 | 01/03/04/06/07/08/09/10 | ◐/☐ | 仅提纲，规划见各 README |
-| 12–15 | ☐ | 质量门禁串行推进（架构方案阶段 B） |
+| [12 Coding Agent](12-coding-agent/README.md) | ◐ 4 章文档 | 全景/仓库理解/编辑测试闭环/基准评测；项目未实现 |
+| 13–15 | ☐ | 质量门禁串行推进（架构方案阶段 B） |
 
 全量清单：[docs/INDEX.md](INDEX.md)。
 
