@@ -26,9 +26,32 @@ import math
 import os
 import re
 import time
+import sys
+from pathlib import Path
 from typing import Any, Callable, Iterator
 
-DEFAULT_MODEL = "gpt-4o-mini"
+
+def _bootstrap_shared() -> None:
+    """把 code/_shared 加进 sys.path，复用公共 LLM 核心（V2.1 去重）。"""
+    for parent in Path(__file__).resolve().parents:
+        if (parent / "pyproject.toml").exists():
+            shared = parent / "code" / "_shared"
+            if str(shared) not in sys.path:
+                sys.path.insert(0, str(shared))
+            return
+
+
+_bootstrap_shared()
+
+from agentlab_llm import (  # noqa: E402  (需先引导路径)
+    DEFAULT_MODEL,
+    extract_json as _extract_json,
+    make_openai_client,
+    new_stats,
+    structured_retry,
+)
+
+DEFAULT_MODEL = DEFAULT_MODEL
 EMBED_DIM = 256  # mock 向量维度；真实模型维度由模型决定，索引会记录并校验
 
 
@@ -54,17 +77,8 @@ def describe() -> str:
 
 # --------------------------------------------------------------------------- 工具
 def extract_json(text: str) -> dict[str, Any]:
-    """从模型输出里抠出 JSON，兼容 ```json 围栏与前后缀说明。"""
-    cleaned = text.strip()
-    fence = re.search(r"```(?:json)?\s*(.*?)```", cleaned, re.S)
-    if fence:
-        cleaned = fence.group(1).strip()
-    for candidate in (cleaned, cleaned[cleaned.find("{"): cleaned.rfind("}") + 1]):
-        try:
-            return json.loads(candidate)
-        except (json.JSONDecodeError, ValueError):
-            continue
-    return {"_parse_error": True, "raw": text}
+    """从模型输出里抠出 JSON（实现见 code/_shared/agentlab_llm.py）。"""
+    return _extract_json(text, fallback={"_parse_error": True, "raw": text})
 
 
 def _tokenize_zh(text: str) -> list[str]:
@@ -215,20 +229,16 @@ class LLM:
         self.embed_model = embed_model or embed_model_name()
         self.api_key = api_key or os.getenv("OPENAI_API_KEY")
         self._client = None
-        self.stats = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "errors": 0}
+        self.stats = new_stats()
 
     def label(self) -> str:
         return "mock" if self.mode == "mock" else self.model
 
     def _openai_client(self):
         if self._client is None:
-            from openai import OpenAI
-
-            if not self.api_key:
-                raise RuntimeError("openai 模式但未设置 OPENAI_API_KEY；离线请用 mock")
-            self._client = OpenAI(
-                api_key=self.api_key,
-                base_url=self.base_url,
+            self._client = make_openai_client(
+                self.api_key,
+                self.base_url,
                 timeout=float(os.getenv("TEACHING_TIMEOUT", "120")),
                 max_retries=int(os.getenv("TEACHING_MAX_RETRIES", "2")),
             )
@@ -273,19 +283,17 @@ class LLM:
         retries: int = 2,
         temperature: float = 0.0,
     ) -> dict[str, Any]:
-        reason = ""
-        raw = ""
-        for attempt in range(retries + 1):
+        def attempt(index: int, reason: str) -> str:
             msgs = list(messages)
-            if attempt:
+            if index:
+                self.stats["errors"] += 1
                 msgs.append({"role": "user", "content": f"上一次输出不合格：{reason}。请只输出合法 JSON。"})
-            raw = self.chat(msgs, temperature=temperature)
-            data = extract_json(raw)
-            reason = validate(data) or ""
-            if not reason:
-                return data
+            return self.chat(msgs, temperature=temperature)
+
+        result = structured_retry(attempt, validate, retries=retries)
+        if "_error" in result:
             self.stats["errors"] += 1
-        return {"_error": reason, "_raw": raw}
+        return result
 
     # -- 流式（对应 Spring AI Streaming / SSE）
     def stream(self, messages: list[dict], temperature: float = 0.0) -> Iterator[str]:

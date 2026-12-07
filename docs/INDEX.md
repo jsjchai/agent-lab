@@ -98,6 +98,7 @@
 | `05-planning` | 1 个 | 规划/校验/重规划 |
 | `07-frameworks` | 3 套 | medical-education（LangGraph+CrewAI）、harness-examples（DSH 插件） |
 | `11-harness-experiments` | 7 个 | Harness 核心机制 |
+| `evals/benchmarks` | 统一入口 | `run.py --bench intent --mock`（离线）/ `--bench all` |
 | `01/03/04/06/08/09/10` | 0 | 仅导航 README（待补最小实验） |
 
 ---

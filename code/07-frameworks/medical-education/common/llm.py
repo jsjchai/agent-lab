@@ -21,9 +21,33 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
+from pathlib import Path
 from typing import Any
 
-DEFAULT_MODEL = "gpt-4o-mini"
+
+def _bootstrap_shared() -> None:
+    """把 code/_shared 加进 sys.path，复用公共 LLM 核心（V2.1 去重）。"""
+    for parent in Path(__file__).resolve().parents:
+        if (parent / "pyproject.toml").exists():
+            shared = parent / "code" / "_shared"
+            if str(shared) not in sys.path:
+                sys.path.insert(0, str(shared))
+            return
+
+
+_bootstrap_shared()
+
+from agentlab_llm import (  # noqa: E402  (需先引导路径)
+    DEFAULT_MODEL,
+    extract_json as _extract_json,
+    is_small_model as _is_small_model_shared,
+    make_openai_client,
+    small_only as _small_only_shared,
+    structured_retry,
+)
+
+DEFAULT_MODEL = DEFAULT_MODEL
 
 
 # --------------------------------------------------------------------------- 配置
@@ -37,23 +61,13 @@ def model_name() -> str:
 
 
 def is_small_model() -> bool:
-    """判断当前是不是"小模型"档位。
-
-    可以用 AGENT_PROFILE=small|large 强制指定；默认按模型名里的参数规模猜。
-    小模型（7B/8B 级）在**长指令**和**格式稳定性**上明显更差，需要更硬的约束。
-    """
-    forced = os.getenv("AGENT_PROFILE", "auto").strip().lower()
-    if forced in {"small", "large"}:
-        return forced == "small"
-    name = model_name().lower()
-    if re.search(r"(?:^|[^0-9])(?:[1-9]|1[0-4])b(?:[^0-9]|$)", name):
-        return True
-    return any(tag in name for tag in ("mini", "tiny", "small", "flash", "lite"))
+    """小模型档位判断（实现见 code/_shared/agentlab_llm.py）。"""
+    return _is_small_model_shared(model_name())
 
 
 def small_only(rule: str) -> str:
-    """只在小模型档位追加的硬约束（大模型不需要，加了反而啰嗦）。"""
-    return f"\n\n硬约束：{rule}" if is_small_model() else ""
+    """只在小模型档位追加的硬约束（实现见 code/_shared/agentlab_llm.py）。"""
+    return _small_only_shared(rule, model=model_name())
 
 
 def describe() -> str:
@@ -67,21 +81,9 @@ def describe() -> str:
 
 # --------------------------------------------------------------------------- 工具
 def extract_json(text: str) -> dict[str, Any]:
-    """从模型输出里抠出 JSON。
-
-    真实模型经常会加 ```json 围栏或前后缀说明，这里做兼容；
-    解析失败时返回带原始文本的兜底结构，让上层的路由逻辑不至于崩。
-    """
-    cleaned = text.strip()
-    fence = re.search(r"```(?:json)?\s*(.*?)```", cleaned, re.S)
-    if fence:
-        cleaned = fence.group(1).strip()
-    for candidate in (cleaned, cleaned[cleaned.find("{") : cleaned.rfind("}") + 1]):
-        try:
-            return json.loads(candidate)
-        except (json.JSONDecodeError, ValueError):
-            continue
-    return {"score": 0, "verdict": "parse_error", "issues": ["模型输出不是合法 JSON"], "raw": text}
+    """从模型输出里抠出 JSON（实现见 code/_shared/agentlab_llm.py）。"""
+    fallback = {"score": 0, "verdict": "parse_error", "issues": ["模型输出不是合法 JSON"], "raw": text}
+    return _extract_json(text, fallback=fallback)
 
 
 # --------------------------------------------------------------------------- mock 素材
@@ -338,19 +340,11 @@ class LLMClient:
     # -- 真实后端
     def _openai(self, system: str, user: str, temperature: float, max_tokens: int | None = None) -> str:
         if self._client is None:
-            from openai import OpenAI  # 延迟导入：mock 模式不需要这个包
-
-            api_key = os.getenv("OPENAI_API_KEY")
-            if not api_key:
-                raise RuntimeError(
-                    "AGENT_LLM=openai 但没有设置 OPENAI_API_KEY。"
-                    "想离线运行请 export AGENT_LLM=mock"
-                )
             # 本地小模型抖动很大：同一个请求可能 7 秒，也可能卡住几分钟。
             # 不给超时的话，一次卡死会让整个流程静默 hang 住（实测踩过 41 分钟）。
-            self._client = OpenAI(
-                api_key=api_key,
-                base_url=os.getenv("OPENAI_BASE_URL") or None,
+            self._client = make_openai_client(
+                os.getenv("OPENAI_API_KEY"),
+                os.getenv("OPENAI_BASE_URL"),
                 timeout=float(os.getenv("AGENT_TIMEOUT", "180")),
                 max_retries=int(os.getenv("AGENT_MAX_RETRIES", "1")),
             )
@@ -400,19 +394,14 @@ class LLMClient:
         validate(data) -> None 表示通过，返回字符串表示不合格原因。
         重试仍失败时返回 {"_error": 原因, "_raw": 原始输出}，让调用方决定怎么兜底。
         """
-        raw = ""
-        reason = "未知错误"
-        for attempt in range(retries + 1):
-            feedback = "" if attempt == 0 else (
+        def attempt(index: int, reason: str) -> str:
+            feedback = "" if index == 0 else (
                 f"\n\n上一次输出不合格，原因：{reason}\n"
                 "请只输出一个合法 JSON 对象，不要解释、不要 Markdown 代码块。"
             )
-            raw = self.complete(scene, system, user + feedback, temperature=temperature)
-            data = extract_json(raw)
-            reason = validate(data) or ""
-            if not reason:
-                return data
-        return {"_error": reason, "_raw": raw}
+            return self.complete(scene, system, user + feedback, temperature=temperature)
+
+        return structured_retry(attempt, validate, retries=retries)
 
 
 _SCENES = {

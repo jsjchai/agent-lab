@@ -40,6 +40,8 @@ pytest -m "not slow"                                             # 14 个离线 
 pytest -m slow                                                   # 验收：run_all 11/11
 ```
 
+评测统一入口：`python evals/benchmarks/run.py --list`（数据在 `evals/datasets/`，报告在 `evals/reports/`）。
+
 CI 配置（`.github/workflows/ci.yml`，**待 `workflow` scope 授权后推送**）分两个 job：快速检查与真实依赖验收。
 文档模板见 [templates/doc-template.md](templates/doc-template.md)；成熟度定义见 [docs/INDEX.md](docs/INDEX.md)。
 

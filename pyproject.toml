@@ -37,7 +37,7 @@ quote-style = "double"
 # Mypy：类型检查（当前仅覆盖治理代码，历史示例逐步纳入）
 [tool.mypy]
 python_version = "3.11"
-files = ["scripts", "tests"]
+files = ["scripts", "tests", "evals", "code/_shared"]
 ignore_missing_imports = true
 warn_unused_ignores = true
 no_implicit_optional = true
